@@ -1,6 +1,14 @@
+<p align="center">
+  <img src="./docs/assets/jarvis-wearos-banner.jpg" alt="J.A.R.V.I.S. for Wear OS Banner" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/assets/jarvis-wearos-logo.jpg" alt="J.A.R.V.I.S. for Wear OS Logo" width="88" />
+</p>
+
 # J.A.R.V.I.S. for Wear OS
 
-> **An AI-powered personal assistant built natively for Wear OS.**
+> **An independent, standalone native Kotlin & Jetpack Compose AI assistant built for Wear OS.**
 
 | Property | Value |
 | :--- | :--- |
@@ -51,6 +59,8 @@ Rather than navigating to a separate chat thread for every voice query, **J.A.R.
 ## Screenshots & Hardware Captures
 
 Real watch screenshots belong in [`screenshots/`](./screenshots/README.md). No fabricated or synthetic device renders are committed to this repository.
+
+> **Current Status**: No Galaxy Watch 4 was connected via ADB during the V6 launch-prep audit, so `screenshots/` currently contains the capture guide and target checklist (`01-home-idle.png` through `07-about-screen.png`). The branding banner and logo in [`docs/assets/`](./docs/assets/) are supporting project graphics, not watch screenshots.
 
 To capture screenshots from a connected Galaxy Watch 4 over Wireless ADB:
 ```bash
@@ -176,12 +186,14 @@ jarvis-for-wear-os/
 │   ├── build.gradle.kts
 │   ├── gradle.properties
 │   └── settings.gradle.kts
-├── docs/                                  # Technical Documentation
+├── docs/                                  # Technical Documentation & Launch Kit
+│   ├── assets/                            # Supporting project logo & social banner (non-screenshot graphics)
 │   ├── ARCHITECTURE.md
 │   ├── BUILDING.md
 │   ├── CONFIGURATION.md
 │   ├── DEVELOPMENT_STATUS.md
 │   ├── FEATURES.md
+│   ├── PUBLIC_LAUNCH.md                   # Social media, Reddit & community launch kit
 │   └── TROUBLESHOOTING.md
 ├── screenshots/                           # Hardware Screenshot Capture Guide
 │   └── README.md
@@ -190,6 +202,7 @@ jarvis-for-wear-os/
 ├── CHANGELOG.md
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
+├── FINAL_PROJECT_AUDIT.md                 # V6 Engineering, CI, Security & Launch Audit Report
 ├── LICENSE                                # Apache License 2.0
 ├── PUBLISHING_CHECKLIST.md
 ├── SECURITY.md

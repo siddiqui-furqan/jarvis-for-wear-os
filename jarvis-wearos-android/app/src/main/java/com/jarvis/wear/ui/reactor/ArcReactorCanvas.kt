@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.jarvis.wear.ui.theme.*
 import kotlin.math.PI
 import kotlin.math.cos
@@ -79,11 +79,21 @@ fun ArcReactorCanvas(
     onClick: (() -> Unit)? = null
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    var isResumed by remember { mutableStateOf(true) }
+    var isResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
 
-    LaunchedEffect(lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            isResumed = true
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> isResumed = true
+                Lifecycle.Event.ON_PAUSE -> isResumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -166,9 +176,18 @@ fun ArcReactorCanvas(
         label = "CorePulse"
     )
 
-    // Reusable Path instances to prevent per-frame heap allocations
+    // Reusable Path & color stop list instances to prevent per-frame heap allocations
     val reusablePrimaryPath = remember { Path() }
     val reusableSecondaryPath = remember { Path() }
+    val coreGradientColors = remember(primaryColor) {
+        listOf(
+            Color.White,
+            primaryColor,
+            primaryColor.copy(alpha = 0.2f),
+            Color.Transparent
+        )
+    }
+    val haloOuterColor = remember(secondaryColor) { secondaryColor.copy(alpha = 0.09f) }
 
     val interactionSource = remember { MutableInteractionSource() }
     val clickModifier = if (onClick != null && !isAmbient) {
@@ -205,7 +224,7 @@ fun ArcReactorCanvas(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         primaryColor.copy(alpha = 0.25f * corePulse),
-                        secondaryColor.copy(alpha = 0.09f),
+                        haloOuterColor,
                         Color.Transparent
                     ),
                     center = center,
@@ -282,12 +301,7 @@ fun ArcReactorCanvas(
             val coreRadius = maxR * 0.25f * corePulse
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White,
-                        primaryColor,
-                        primaryColor.copy(alpha = 0.2f),
-                        Color.Transparent
-                    ),
+                    colors = coreGradientColors,
                     center = center,
                     radius = coreRadius * 1.6f
                 ),

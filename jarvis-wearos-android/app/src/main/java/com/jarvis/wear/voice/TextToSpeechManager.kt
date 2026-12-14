@@ -8,6 +8,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -227,11 +228,14 @@ class TextToSpeechManager(context: Context) {
     private var isInitialized = false
     private var mediaPlayer: MediaPlayer? = null
     private var triedFallbackEngine = false
+    private var cloudTtsJob: Job? = null
 
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(18, TimeUnit.SECONDS)
-        .build()
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(18, TimeUnit.SECONDS)
+            .build()
+    }
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
@@ -247,6 +251,9 @@ class TextToSpeechManager(context: Context) {
     private var currentSpeechRate: Float = 1.0f
     private var currentPitch: Float = 1.0f
     private var currentPitchMultiplier: Float = 0.90f
+    private var voicesEnumerated: Boolean = false
+    private var lastAppliedAccent: String = ""
+    private var lastAppliedPreferredVoice: String = ""
 
     init {
         initEngine(preferGoogleEngine = true)
@@ -351,13 +358,18 @@ class TextToSpeechManager(context: Context) {
             _activeVoiceSummary.value = "${targetLocale.displayCountry} Male-Tuned (${String.format(Locale.US, "%.2fx", currentPitch * currentPitchMultiplier)} pitch)"
         }
 
+        voicesEnumerated = true
+        lastAppliedAccent = currentAccent
+        lastAppliedPreferredVoice = currentPreferredVoiceName
+
         val effectivePitch = (currentPitch * currentPitchMultiplier).coerceIn(0.65f, 1.35f)
         engine.setSpeechRate(currentSpeechRate.coerceIn(0.75f, 1.4f))
         engine.setPitch(effectivePitch)
     }
 
     /**
-     * Immediately updates and applies the user's voice configuration on the watch.
+     * Immediately updates and applies the user's voice configuration on the watch,
+     * avoiding redundant TTS engine IPC voice enumeration when only rate/pitch changed.
      */
     fun applyVoiceSettings(
         accent: String,
@@ -365,11 +377,24 @@ class TextToSpeechManager(context: Context) {
         speechRate: Float,
         pitch: Float
     ) {
+        val voiceSelectionChanged = !voicesEnumerated ||
+            accent != lastAppliedAccent ||
+            preferredVoiceName != lastAppliedPreferredVoice
+        val prosodyChanged = speechRate != currentSpeechRate || pitch != currentPitch
+
         currentAccent = accent
         currentPreferredVoiceName = preferredVoiceName
         currentSpeechRate = speechRate
         currentPitch = pitch
-        refreshAndApplyVoices()
+
+        if (voiceSelectionChanged) {
+            refreshAndApplyVoices()
+        } else if (prosodyChanged && isInitialized) {
+            val engine = tts ?: return
+            val effectivePitch = (currentPitch * currentPitchMultiplier).coerceIn(0.65f, 1.35f)
+            engine.setSpeechRate(currentSpeechRate.coerceIn(0.75f, 1.4f))
+            engine.setPitch(effectivePitch)
+        }
     }
 
     /**
@@ -412,7 +437,7 @@ class TextToSpeechManager(context: Context) {
         applyVoiceSettings(accent, preferredVoiceName, speechRate, pitch)
 
         if (neuralCloudTtsEnabled && providerId == "openai" && apiKey.isNotBlank()) {
-            scope.launch {
+            cloudTtsJob = scope.launch {
                 val playedCloud = synthesizeOpenAiNeuralMaleSpeech(cleanText, speechRate, apiKey)
                 if (!playedCloud) {
                     speakLocal(cleanText)
@@ -493,10 +518,12 @@ class TextToSpeechManager(context: Context) {
                 }
                 setOnCompletionListener {
                     _isSpeaking.value = false
+                    if (mediaPlayer === it) mediaPlayer = null
                     it.release()
                 }
                 setOnErrorListener { player, _, _ ->
                     _isSpeaking.value = false
+                    if (mediaPlayer === player) mediaPlayer = null
                     player.release()
                     true
                 }
@@ -509,6 +536,8 @@ class TextToSpeechManager(context: Context) {
     }
 
     fun stop() {
+        cloudTtsJob?.cancel()
+        cloudTtsJob = null
         try {
             mediaPlayer?.let {
                 if (it.isPlaying) it.stop()

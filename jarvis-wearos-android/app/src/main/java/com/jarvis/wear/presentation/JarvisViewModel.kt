@@ -29,9 +29,12 @@ import com.jarvis.wear.ui.theme.OperationalState
 import com.jarvis.wear.voice.SpeechRecognitionManager
 import com.jarvis.wear.voice.TextToSpeechManager
 import com.jarvis.wear.voice.WatchVoiceProfile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -138,9 +141,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     private val _connectionTestStatus = MutableStateFlow("")
     val connectionTestStatus: StateFlow<String> = _connectionTestStatus.asStateFlow()
 
-    private val _maskedKeyPreview = MutableStateFlow(
-        credentialVault.getMaskedApiKey(settings.value.providerId)
-    )
+    private val _maskedKeyPreview = MutableStateFlow("UNSET")
     val maskedKeyPreview: StateFlow<String> = _maskedKeyPreview.asStateFlow()
 
     private val _discoveredModels = MutableStateFlow<List<DiscoveredModel>>(emptyList())
@@ -159,6 +160,12 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     val suggestions: StateFlow<List<SuggestionItem>> = _suggestions.asStateFlow()
 
     private var lastUserPrompt: String = ""
+    private var activePromptJob: Job? = null
+    private var errorResetJob: Job? = null
+
+    private val timeFormatter = SimpleDateFormat("HH:mm", Locale.US)
+    private var cachedBatteryPercent: Int = 94
+    private var lastBatteryReadMs: Long = 0L
 
     init {
         // Seed initial greeting if database is empty
@@ -208,40 +215,66 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
-        // Refresh masked key, model list, and apply TTS voice settings immediately whenever settings change
+        // Refresh masked key, model list, and apply TTS voice settings only when relevant fields change
         viewModelScope.launch {
             var lastProvider = ""
+            var lastVoiceKey: String? = null
+            var lastSuggestionsEnabled: Boolean? = null
             settings.collect { current ->
-                _maskedKeyPreview.value = credentialVault.getMaskedApiKey(current.providerId)
+                val masked = withContext(Dispatchers.IO) {
+                    credentialVault.getMaskedApiKey(current.providerId)
+                }
+                _maskedKeyPreview.value = masked
+
                 if (current.providerId != lastProvider) {
                     lastProvider = current.providerId
                     _discoveredModels.value = when (current.providerId) {
                         "openai" -> OpenAiProvider.DEFAULT_MODELS
                         else -> emptyList()
                     }
-                    if (current.providerId == "gemini" && credentialVault.hasApiKey("gemini")) {
+                    val hasGeminiKey = current.providerId == "gemini" && withContext(Dispatchers.IO) {
+                        credentialVault.hasApiKey("gemini")
+                    }
+                    if (hasGeminiKey) {
                         discoverModelsForCurrentProvider(silent = true)
                     }
                 }
-                ttsManager.applyVoiceSettings(
-                    accent = current.voiceAccent,
-                    preferredVoiceName = current.preferredVoiceName,
-                    speechRate = current.speechRate,
-                    pitch = current.voicePitch
-                )
-                refreshSuggestions()
+
+                val voiceKey = "${current.voiceAccent}|${current.preferredVoiceName}|${current.speechRate}|${current.voicePitch}"
+                if (voiceKey != lastVoiceKey) {
+                    lastVoiceKey = voiceKey
+                    ttsManager.applyVoiceSettings(
+                        accent = current.voiceAccent,
+                        preferredVoiceName = current.preferredVoiceName,
+                        speechRate = current.speechRate,
+                        pitch = current.voicePitch
+                    )
+                }
+
+                if (current.suggestionsEnabled != lastSuggestionsEnabled) {
+                    lastSuggestionsEnabled = current.suggestionsEnabled
+                    refreshSuggestions()
+                }
             }
         }
     }
 
     fun getGreeting(): String = PersonalityEngine.getTimeBasedGreeting()
 
-    fun getFormattedTime(): String =
-        SimpleDateFormat("HH:mm", Locale.US).format(Date())
+    fun getFormattedTime(): String = synchronized(timeFormatter) {
+        timeFormatter.format(Date())
+    }
 
     fun getBatteryPercentage(): Int {
+        val now = System.currentTimeMillis()
+        if (now - lastBatteryReadMs < 15_000L && lastBatteryReadMs != 0L) {
+            return cachedBatteryPercent
+        }
         val bm = getApplication<Application>().getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        return bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.coerceIn(0, 100) ?: 94
+        val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.coerceIn(0, 100) ?: 94
+        cachedBatteryPercent = pct
+        lastBatteryReadMs = now
+        return pct
     }
 
     fun performTapHaptic() {
@@ -359,7 +392,8 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 hapticManager.error(settings.value.hapticsEnabled)
                 _operationalState.value = OperationalState.ERROR
                 _statusText.value = errMessage
-                viewModelScope.launch {
+                errorResetJob?.cancel()
+                errorResetJob = viewModelScope.launch {
                     delay(3200)
                     if (_operationalState.value == OperationalState.ERROR) {
                         _operationalState.value = OperationalState.IDLE
@@ -417,8 +451,10 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         val cleanPrompt = prompt.trim()
         if (cleanPrompt.isEmpty()) return
         lastUserPrompt = cleanPrompt
+        errorResetJob?.cancel()
+        activePromptJob?.cancel()
 
-        viewModelScope.launch {
+        activePromptJob = viewModelScope.launch {
             speechRecognizer.stopListening()
             _activeHomeCaption.value = ""
             _operationalState.value = OperationalState.PROCESSING

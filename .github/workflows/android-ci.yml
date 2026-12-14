@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-and-test:
-    name: JDK 17 • Unit Tests & Debug APK
+    name: JDK 17 • Unit Tests, Lint & Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -25,38 +25,31 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Setup Gradle Cache
         uses: gradle/actions/setup-gradle@v3
 
       - name: Grant Execute Permission for gradlew
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-          elif [ -f "./jarvis-wearos-android/gradlew" ]; then
-            chmod +x ./jarvis-wearos-android/gradlew
-          fi
+        working-directory: jarvis-wearos-android
+        run: chmod +x ./gradlew
 
       - name: Run Unit Tests (testDebugUnitTest)
-        run: |
-          if [ -f "./gradlew" ]; then
-            ./gradlew testDebugUnitTest --stacktrace
-          else
-            cd jarvis-wearos-android && ./gradlew testDebugUnitTest --stacktrace
-          fi
+        working-directory: jarvis-wearos-android
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Run Android Lint (lintDebug)
+        working-directory: jarvis-wearos-android
+        run: ./gradlew lintDebug --stacktrace
 
       - name: Assemble Debug Wear OS APK (assembleDebug)
-        run: |
-          if [ -f "./gradlew" ]; then
-            ./gradlew assembleDebug --stacktrace
-          else
-            cd jarvis-wearos-android && ./gradlew assembleDebug --stacktrace
-          fi
+        working-directory: jarvis-wearos-android
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-wearos-debug-apk
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            jarvis-wearos-android/app/build/outputs/apk/debug/*.apk
+          path: jarvis-wearos-android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

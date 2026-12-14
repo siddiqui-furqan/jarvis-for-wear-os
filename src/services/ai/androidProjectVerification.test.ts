@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
-const PROJECT_ROOT = path.resolve(process.cwd(), 'jarvis-wearos-android');
+const REPO_ROOT = process.cwd();
+const PROJECT_ROOT = path.resolve(REPO_ROOT, 'jarvis-wearos-android');
 
-const REQUIRED_FILES = [
+const REQUIRED_ANDROID_FILES = [
   'settings.gradle.kts',
   'build.gradle.kts',
   'gradle.properties',
@@ -13,7 +14,6 @@ const REQUIRED_FILES = [
   'gradlew',
   'gradlew.bat',
   '.gitignore',
-  'README.md',
   'app/build.gradle.kts',
   'app/proguard-rules.pro',
   'app/src/main/AndroidManifest.xml',
@@ -44,6 +44,10 @@ const REQUIRED_FILES = [
   'app/src/main/java/com/jarvis/wear/services/JarvisHapticManager.kt',
   'app/src/main/java/com/jarvis/wear/device/DeviceControlManager.kt',
   'app/src/test/java/com/jarvis/wear/JarvisUnitTests.kt',
+];
+
+const REQUIRED_REPO_FILES = [
+  'README.md',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'SECURITY.md',
@@ -62,14 +66,21 @@ const REQUIRED_FILES = [
   'docs/FEATURES.md',
   'docs/DEVELOPMENT_STATUS.md',
   'docs/TROUBLESHOOTING.md',
+  'docs/PUBLIC_LAUNCH.md',
   'screenshots/README.md',
 ];
 
 describe('JARVIS V3 Standalone Native Wear OS Android Project Verification', () => {
   it('contains all required Android Studio project files with non-empty source code', () => {
-    for (const relPath of REQUIRED_FILES) {
+    for (const relPath of REQUIRED_ANDROID_FILES) {
       const fullPath = path.join(PROJECT_ROOT, relPath);
       assert.ok(fs.existsSync(fullPath), `Missing required Android project file: ${relPath}`);
+      const content = fs.readFileSync(fullPath, 'utf-8').trim();
+      assert.ok(content.length > 20, `File ${relPath} is unexpectedly empty or truncated`);
+    }
+    for (const relPath of REQUIRED_REPO_FILES) {
+      const fullPath = path.join(REPO_ROOT, relPath);
+      assert.ok(fs.existsSync(fullPath), `Missing required repository file: ${relPath}`);
       const content = fs.readFileSync(fullPath, 'utf-8').trim();
       assert.ok(content.length > 20, `File ${relPath} is unexpectedly empty or truncated`);
     }
