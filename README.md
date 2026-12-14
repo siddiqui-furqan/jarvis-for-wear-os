@@ -8,255 +8,184 @@
 
 # J.A.R.V.I.S. for Wear OS
 
-> **An independent, standalone native Kotlin & Jetpack Compose AI assistant built for Wear OS.**
+**An independent, standalone native Kotlin & Jetpack Compose AI assistant built for Wear OS smartwatches.**
 
-| Property | Value |
-| :--- | :--- |
-| **Project Name** | J.A.R.V.I.S. for Wear OS (`jarvis-for-wear-os`) |
-| **Application Display Name** | `J.A.R.V.I.S.` (`com.jarvis.wear`) |
-| **Primary Platform** | Wear OS 3.0+ (`minSdk = 30`, `targetSdk = 34`, `compileSdk = 35`) |
-| **Language & UI Framework** | Kotlin `1.9.24` • Jetpack Compose for Wear OS |
-| **Current Baseline** | `V6` (`v6.0.0-SM-R860 · Build 6`) |
-| **Source License** | [Apache License, Version 2.0](./LICENSE) |
+[![Android Wear OS CI](https://github.com/siddiqui-furqan/jarvis-for-wear-os/actions/workflows/android-ci.yml/badge.svg)](https://github.com/siddiqui-furqan/jarvis-for-wear-os/actions/workflows/android-ci.yml)
+![Platform: Wear OS 3.0+](https://img.shields.io/badge/Wear%20OS-3.0%2B%20(minSdk%2030)-00E5FF?style=flat-square)
+![Target: Galaxy Watch 4 SM-R860](https://img.shields.io/badge/Target-Galaxy%20Watch%204%20(SM--R860)-05080D?style=flat-square)
+![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)
+![Release Status: Source & CI Verified](https://img.shields.io/badge/Release-No%20Public%20APK%20Yet-orange?style=flat-square)
 
 ---
 
-## Introduction
+## 1. What Is J.A.R.V.I.S. for Wear OS?
 
-**J.A.R.V.I.S. for Wear OS** (`jarvis-for-wear-os`) is a standalone, native Kotlin smartwatch assistant designed for circular Wear OS displays. Engineered around the **Samsung Galaxy Watch 4 (SM-R860, 40mm, 396 × 396 px)** and mathematically scaled across round smartwatch screens from **320 × 320** to **480 × 480**, it places an interactive animated **Arc Reactor** at the center of the wrist interface.
+**J.A.R.V.I.S. for Wear OS** (`com.jarvis.wear`) is a standalone smartwatch app written in **Kotlin** and **Jetpack Compose for Wear OS**. Designed around the **Samsung Galaxy Watch 4 (`SM-R860`, 40mm, `396 × 396 px`)**, it runs directly on your wrist without requiring a companion phone app.
 
-Rather than navigating to a separate chat thread for every voice query, **J.A.R.V.I.S.** conducts the entire voice interaction (`IDLE → LISTENING → PROCESSING → SPEAKING → IDLE`) directly on the circular Home screen, accompanied by optional two-line response captions, British Male Text-to-Speech selection, rotary bezel scrolling, and deterministic Wear OS device controls.
+Instead of pushing you into a chat list for every question, tapping the central **Arc Reactor** runs the full voice loop (`IDLE → LISTENING → PROCESSING → SPEAKING → IDLE`) right on the Home screen, with optional two-line response captions, British Male Text-to-Speech selection, rotary bezel scrolling, hardware-backed API key storage, and native watch controls.
 
-> **Independent Open-Source Project Notice**: *J.A.R.V.I.S. for Wear OS* is an independent open-source software project created by [Furqan Siddiqui](https://github.com/siddiqui-furqan) and inspired by futuristic circular Heads-Up Display (HUD) interfaces. It is not affiliated with, endorsed by, or sponsored by Marvel Characters, Inc., Marvel Studios, The Walt Disney Company, Samsung Electronics, Google, or OpenAI. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for licensing and branding details.
+> **Repo Contents**: The primary product is the native Wear OS app in [`jarvis-wearos-android/`](./jarvis-wearos-android/). The root [`src/`](./src/) and [`server.ts`](./server.ts) files are an optional browser-based layout simulator and verification suite for developers.
 
 ---
 
-## Key Features (`V6` Baseline)
+## 2. Screenshots (Genuine Watch Captures)
 
-- **Primary Home-Screen Arc Reactor Voice Loop**: Tap the central reactor to speak; remain on the Home screen through listening, AI processing, and spoken playback (`HomeReactorInteractionPolicy`). Tap the reactor while speaking to stop audio playback immediately.
-- **Optional Home-Screen Response Captions**: Reserved `28dp` two-line caption slot above the bottom orbital dock (`ENABLED` by default in `System Matrix → Voice`) that displays spoken replies without shifting or resizing the reactor.
-- **Circular Responsive Architecture (`CircularResponsiveSpec`)**: Computes safe horizontal chords ($2\sqrt{R^2 - dy^2}$), polar node coordinates, font scales, and minimum `44dp` touch targets across 9 round-display profiles (`320×320` through `480×480`).
-- **4 Selectable Arc Reactor Designs & 6 Operational States**:
-  - **Themes**: `Mark I (Classic)`, `Mark II (Triangular)`, `Mark III (Segmented)`, and `Mark LXXXV (Nanotech)`.
-  - **States**: `IDLE`, `LISTENING`, `PROCESSING`, `SPEAKING`, `DISCONNECTED`, and `ERROR`, plus low-power wireframe **Ambient Mode (AOD)** via `AmbientLifecycleObserver`.
+> **Pending Hardware Captures**: No Galaxy Watch 4 was connected via ADB during the V6 release-prep pass, so **real watch screenshots have not been captured yet**. No synthetic mockups or browser renders are used as watch screenshots.
+
+Once captured from a physical watch via `adb exec-out screencap -p`, authentic screenshots will be added to [`screenshots/`](./screenshots/README.md):
+- `01-home-idle.png` — Home Screen (`IDLE` Arc Reactor, telemetry bar, orbital dock)
+- `02-home-speaking-caption.png` — Home Screen (`SPEAKING` with 2-line caption)
+- `03-dialogue-stream.png` — Dialogue Screen (conversation log, replay, typed input)
+- `04-system-matrix-hub.png` — 6-node Radial System Matrix (`AI LINK`, `REACTOR`, `VOICE`, `PERSONA`, `MEMORY`, `ABOUT`)
+- `05-ai-link-config.png` — `AI LINK` provider & Keystore configuration
+- `06-reactor-themes.png` — `REACTOR` theme selector
+- `07-about-screen.png` — `ABOUT` build & attribution screen
+
+---
+
+## 3. Verified Native Features
+
+- **In-Place Home-Screen Voice Loop (`HomeScreen.kt`, `JarvisViewModel.kt`)**:
+  - Tap the Arc Reactor or bottom mic button to speak; stay on the Home screen through listening, AI processing, and spoken playback. Tap the reactor while speaking to stop playback.
+  - Reserved `28dp` caption slot (`Home Screen Captions`, enabled by default) displays spoken replies without shifting the reactor.
+- **4 Arc Reactor Designs & Always-On Display (`ArcReactorCanvas.kt`)**:
+  - Themes: `Mark I (Classic)`, `Mark II (Triangular)`, `Mark III (Segmented)`, and `Mark LXXXV (Nanotech)`.
+  - 6 operational states (`IDLE`, `LISTENING`, `PROCESSING`, `SPEAKING`, `DISCONNECTED`, `ERROR`) plus low-power wireframe **Ambient Mode (AOD)** via `AmbientLifecycleObserver`.
 - **Bring-Your-Own-Key (BYOK) AI Providers (`AiProvider.kt`)**:
-  - **Google Gemini**: Live model discovery via Google's `GET /v1beta/models` endpoint (authenticated via `x-goog-api-key` header), manual Model ID entry (default `gemini-2.5-flash`), and automatic capability routing for models with or without `systemInstruction`.
-  - **OpenAI**: Selectable model list (`gpt-4o-mini`, `gpt-4o`, `gpt-4.1-mini`, `gpt-4.1`, `o3-mini`), live `/v1/models` refresh, and automatic `developer` role + `max_completion_tokens` formatting for reasoning models (`o1`, `o3`, `o4`, `gpt-5`).
-  - **Custom (OpenAI-Compatible)**: User-configurable `https://` `Base URL`, `Model ID`, and `API Key` supporting OpenRouter, Groq, DeepSeek, Mistral, Together, or HTTPS self-hosted gateways.
-  - **Per-Provider Persistence**: Switching between Gemini, OpenAI, and Custom preserves each provider's saved Model ID, Base URL, and API key independently.
-- **British Male Voice Selection (`TextToSpeechManager.kt`, `JarvisVoiceSelector`)**:
-  - Prioritizes British English (`en-GB`) male voices (`rjs`, `gbd`, `gbb`, `smtl01`) on Google Speech Services and Samsung TTS over default female voices (`fis`, `gba`, `smtl02`).
-  - Applies automatic lower-resonance pitch tuning (`0.84x–0.90x`) when only a female/neutral offline voice is installed on the watch, and supports optional **OpenAI Neural Cloud TTS** (`onyx` voice).
-- **Wear OS Voice-to-Action & Device Controls (`DeviceControlManager.kt`)**:
-  - Direct battery percentage/charging/temperature readouts, system diagnostics, timers (`ACTION_SET_TIMER`), alarms (`ACTION_SET_ALARM`), high-luminance **AMOLED Screen Torch** overlay, **Do Not Disturb** toggling with confirmation, installed watch app launching, and system settings panel handoffs for Bluetooth and Wi-Fi.
-- **Physical & Touch Rotary Bezel Support (`WearableActivity.onRotaryEvent`)**:
-  - Custom `SOURCE_ROTARY_ENCODER` dispatcher with rate-limited haptic ticks (`38ms` minimum interval via `HapticEventPolicy`) for scrolling `DialogueScreen` and `SystemMatrixScreen`.
-- **On-Watch Room SQLite Memory & Adaptive Suggestions**:
-  - Persistent conversation history (`ConversationDatabase`) with bounded 6-turn context window and local keyword-boosted quick suggestions (`AdaptiveSuggestionEngine`).
+  - **Google Gemini**: Live model discovery (`GET /v1beta/models` via `x-goog-api-key` header) + manual Model ID entry (default `gemini-2.5-flash`).
+  - **OpenAI**: Built-in list (`gpt-4o-mini`, `gpt-4o`, `gpt-4.1-mini`, `gpt-4.1`, `o3-mini`), live `/v1/models` refresh, and automatic `developer` role + `max_completion_tokens` routing for `o1`/`o3`/`o4`/`gpt-5`.
+  - **Custom (OpenAI-Compatible)**: Any `https://` Base URL, Model ID, and API Key (OpenRouter, Groq, DeepSeek, Mistral, Together, or HTTPS self-hosted gateways).
+- **Voice Input & British Male TTS (`SpeechRecognitionManager.kt`, `TextToSpeechManager.kt`)**:
+  - Uses Android `SpeechRecognizer` with partial transcript streaming.
+  - Scores `en-GB` male voices on Google Speech Services and Samsung TTS above female voices, applies automatic lower-resonance pitch tuning (`0.84x–0.90x`) if only neutral/female offline voices exist, and supports optional **OpenAI Neural Cloud TTS** (`onyx`).
+- **On-Watch Device Controls (`DeviceControlManager.kt`)**:
+  - Battery percentage/charging/temperature readout, device storage/status diagnostics, timers (`SET_TIMER`), alarms (`SET_ALARM`), high-luminance **AMOLED Screen Torch** overlay, **Do Not Disturb** toggle (with confirmation), installed app launching, and Bluetooth/Wi-Fi settings panel handoffs.
+- **Dialogue Stream, Memory & Rotary Bezel (`DialogueScreen.kt`, `SystemMatrixScreen.kt`)**:
+  - Persistent Room SQLite history (`ConversationDatabase`) with a 6-turn context window, silent typed-message composer, adaptive quick suggestions, rate-limited haptics, and custom `SOURCE_ROTARY_ENCODER` bezel scrolling.
 
 ---
 
-## Screenshots & Hardware Captures
+## 4. Hardware & Software Compatibility
 
-Real watch screenshots belong in [`screenshots/`](./screenshots/README.md). No fabricated or synthetic device renders are committed to this repository.
-
-> **Current Status**: No Galaxy Watch 4 was connected via ADB during the V6 launch-prep audit, so `screenshots/` currently contains the capture guide and target checklist (`01-home-idle.png` through `07-about-screen.png`). The branding banner and logo in [`docs/assets/`](./docs/assets/) are supporting project graphics, not watch screenshots.
-
-To capture screenshots from a connected Galaxy Watch 4 over Wireless ADB:
-```bash
-adb exec-out screencap -p > screenshots/01-home-idle.png
-```
-See [`screenshots/README.md`](./screenshots/README.md) for the recommended screenshot filenames (`01-home-idle.png` through `07-about-screen.png`).
-
----
-
-## Supported Devices & Wear OS Compatibility
-
-| Specification | Status & Details |
+| Requirement | Details |
 | :--- | :--- |
-| **Tested Physical Hardware** | **Samsung Galaxy Watch 4 (`SM-R860`)**, 40mm Bluetooth, `396 × 396 px` (`2.0x` xhdpi, `198 × 198 dp`) — V3–V5 builds tested on physical hardware; V6 source updates ready for local Android Studio rebuild |
-| **Minimum Android SDK** | **API 30** (Wear OS 3.0 / Android 11) |
-| **Target / Compile SDK** | **targetSdk = 34** (Wear OS 4 / Android 14) • **compileSdk = 35** (Android 15 AAR metadata compatibility) |
-| **Responsive Round Display Matrix** | `320×320`, `360×360`, `384×384`, `396×396` (Default Reference), `400×400`, `416×416`, `432×432`, `450×450`, `480×480` — verified via `CircularResponsiveSpec` unit tests and interactive simulator (not physically tested on non-SM-R860 watches) |
-| **Standalone Mode** | `com.google.android.wearable.standalone = true` (No companion phone app required) |
+| **Tested Reference Device** | Samsung Galaxy Watch 4 (`SM-R860`), 40mm Bluetooth, `396 × 396 px` (`198 × 198 dp @ 2.0x`) |
+| **Minimum Wear OS / Android** | Wear OS 3.0+ (Android 11, `minSdk = 30`) |
+| **Target / Compile SDK** | `targetSdk = 34` • `compileSdk = 35` |
+| **Responsive Display Support** | Scaled mathematically via `CircularResponsiveSpec` across `320×320` to `480×480` round screens *(physically tested on `SM-R860`; other watch sizes verified via unit tests and simulator only)* |
+| **Standalone Mode** | `com.google.android.wearable.standalone = true` (no phone companion app required) |
 
 ---
 
-## Installation Instructions
+## 5. Prerequisites
 
-### Installing on a Samsung Galaxy Watch 4 via Wireless ADB
-
-1. On your watch, go to **Settings → About watch → Software info** and tap **Software version** 7 times to enable Developer Mode.
-2. Go to **Settings → Developer options**, enable **ADB debugging**, and open **Wireless debugging**.
-3. Pair and connect from your computer on the same Wi-Fi network:
-   ```bash
-   adb pair <WATCH_IP>:<PAIRING_PORT>
-   adb connect <WATCH_IP>:<CONNECTION_PORT>
-   ```
-4. Build and install the debug APK:
-   ```bash
-   cd jarvis-wearos-android
-   ./gradlew assembleDebug
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
-
-For detailed emulator and release build instructions, see [**docs/BUILDING.md**](./docs/BUILDING.md).
+- **For Watch Users**: A Wear OS 3.0+ smartwatch on the same Wi-Fi network as a computer, an API key from [Google AI Studio](https://aistudio.google.com/) (Gemini), [OpenAI](https://platform.openai.com/), or an OpenAI-compatible provider, and Android Platform Tools (`adb`).
+- **For Developers**: **JDK 17** (Temurin), **Android SDK** (Platform 35), and optionally **Android Studio Ladybug (2024.2.1)+** and **Node.js 20+** (only for the optional browser simulator).
 
 ---
 
-## Building from Source
+## 6. Installation Guide (For Watch Users)
 
-### Requirements
-- **Android Studio** Ladybug (`2024.2.1`) or newer
-- **JDK 17** (Temurin / JetBrains Runtime 17)
-- **Android SDK Platform 35** (`compileSdk = 35`, `targetSdk = 34`, `minSdk = 30`)
+> **Current Availability**: No public GitHub Release APK has been published yet. Until a signed release is posted on [GitHub Releases](https://github.com/siddiqui-furqan/jarvis-for-wear-os/releases), you can install by building from source (Section 7) or downloading the CI debug artifact from [GitHub Actions](https://github.com/siddiqui-furqan/jarvis-for-wear-os/actions) for testing.
 
-### Gradle Commands
-```bash
-cd jarvis-wearos-android
-chmod +x ./gradlew
+Full step-by-step instructions—including enabling **Developer options**, **Wireless debugging**, `adb pair`, `adb connect`, updating, and uninstalling—are in [**docs/INSTALLATION.md**](./docs/INSTALLATION.md).
 
-# Run pure Kotlin unit tests (AI codecs, voice selector, device parser, 9-profile responsive geometry)
-./gradlew testDebugUnitTest
+---
 
-# Build debug APK
-./gradlew assembleDebug
+## 7. Developer Setup & Build Instructions
+
+```powershell
+git clone https://github.com/siddiqui-furqan/jarvis-for-wear-os.git
+cd jarvis-for-wear-os\jarvis-wearos-android
+
+# Run unit tests, Android Lint, and build the debug APK
+.\gradlew.bat clean testDebugUnitTest assembleDebug lintDebug
 ```
 
-### Optional Interactive Browser Simulator & Verification Suite
-This repository also includes an optional web simulator (`src/`, `server.ts`) that mirrors the V6 circular layout and lets you inspect all 9 round-display profiles (`320×320`–`480×480`) in a browser:
-```bash
-npm install
-npm run dev
-# Run simulator & static Android project verification tests:
-npx tsx --test src/services/ai/androidProjectVerification.test.ts src/services/ai/personality.test.ts src/utils/wearOsAudit.test.ts
-```
+- **Debug APK Output**: `jarvis-wearos-android\app\build\outputs\apk\debug\app-debug.apk` (`com.jarvis.wear.debug`)
+- **Install via ADB**:
+  ```powershell
+  adb install -r app\build\outputs\apk\debug\app-debug.apk
+  ```
+- **Optional Browser Simulator**:
+  ```powershell
+  cd ..
+  npm install --legacy-peer-deps
+  npx tsx --test src/services/ai/androidProjectVerification.test.ts src/services/ai/personality.test.ts src/utils/wearOsAudit.test.ts
+  npm run lint && npm run build
+  ```
+
+For release signing (`keystore.properties` / `JARVIS_KEYSTORE_*` env vars) and publishing steps, see [**docs/RELEASE_GUIDE.md**](./docs/RELEASE_GUIDE.md).
 
 ---
 
-## AI Provider & API Key Configuration
+## 8. AI Provider & API Key Configuration (On-Watch)
 
-Open **System Matrix** (gear icon at bottom-right of the Home screen) → **`AI LINK`**:
+1. On the Home screen, tap the **Matrix** (gear) button in the bottom-right dock.
+2. Tap **`AI LINK`**.
+3. Choose **`GEMINI`**, **`OPENAI`**, or **`CUSTOM`**.
+4. *(Custom only)* Enter your `https://` **Base URL** (e.g., `https://openrouter.ai/api/v1`).
+5. Tap the **API Key** field and enter your key (or type it from your computer while focused: `adb shell input text "YOUR_KEY"`), then tap **`SAVE`**.
+6. Select a model or enter a **Manual Model ID** (for Gemini, tap **`↻ FETCH API`** to load live models; for OpenAI, tap **`↻ REFRESH`**; for Custom, tap **`↻ DISCOVER`**).
+7. Tap **`TEST`** to verify live connectivity, then tap **`SAVE CONFIG`** at the bottom.
 
-1. **Select Provider**: Choose **`GEMINI`**, **`OPENAI`**, or **`CUSTOM`**.
-2. **Enter API Key**: Tap the API Key field, enter your key (or send it over ADB while the field is focused via `adb shell input text "YOUR_KEY"`), and tap **`SAVE KEY`**.
-3. **Configure Model**:
-   - **Gemini**: Tap **`↻ DISCOVER GEMINI MODELS`** to fetch live models from Google's Model Discovery API, or enter a model ID manually (default `gemini-2.5-flash`).
-   - **OpenAI**: Select from `gpt-4o-mini`, `gpt-4o`, `gpt-4.1-mini`, `gpt-4.1`, `o3-mini`, or tap **`↻ REFRESH MODEL LIST`**.
-   - **Custom**: Enter your `https://` **Base URL** (e.g., `https://openrouter.ai/api/v1`), **Model ID**, and **API Key**.
-4. **Verify**: Tap **`⚡ TEST CONNECTION`** to confirm live connectivity.
-
-See [**docs/CONFIGURATION.md**](./docs/CONFIGURATION.md) for full details.
+See [**docs/CONFIGURATION.md**](./docs/CONFIGURATION.md) for all voice, persona, and memory settings.
 
 ---
 
-## Architecture Overview
+## 9. Permissions & Privacy
 
-J.A.R.V.I.S. for Wear OS follows a modular single-Activity Jetpack Compose architecture (`MainActivity` → `JarvisWearNavHost` → `JarvisViewModel`) with pure, unit-testable domain objects (`CircularResponsiveSpec`, `AiPayloadCodec`, `VoiceActionParser`, `JarvisVoiceSelector`, `HomeReactorInteractionPolicy`, `InputSubmissionRouter`, `HapticEventPolicy`).
+| Permission | Why It Is Needed |
+| :--- | :--- |
+| `RECORD_AUDIO` | Captures voice commands when you tap the Arc Reactor or mic button. |
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | Sends prompts to your chosen AI provider and detects offline state. |
+| `VIBRATE` | Subtle haptic feedback for taps and rotary bezel ticks. |
+| `SET_ALARM` | Creates watch timers and alarms on voice command. |
+| `ACCESS_NOTIFICATION_POLICY` | Toggles Do Not Disturb (only after explicit confirmation). |
+| `BLUETOOTH`, `BLUETOOTH_CONNECT`, `WAKE_LOCK`, `FLASHLIGHT` | Device status telemetry and settings handoffs. |
 
-Read the full architecture documentation and Mermaid diagrams in [**docs/ARCHITECTURE.md**](./docs/ARCHITECTURE.md).
-
----
-
-## Project Directory Structure
-
-```text
-jarvis-for-wear-os/
-├── jarvis-wearos-android/                 # Standalone Native Wear OS Android Studio Project
-│   ├── app/
-│   │   ├── build.gradle.kts               # minSdk 30, targetSdk 34, Wear Compose, Room, OkHttp, Security Crypto
-│   │   ├── proguard-rules.pro             # R8 rules for Room, OkHttp, and Tink
-│   │   └── src/
-│   │       ├── main/
-│   │       │   ├── AndroidManifest.xml    # Standalone watch declarations, permissions, backup & cleartext rules
-│   │       │   ├── java/com/jarvis/wear/
-│   │       │   │   ├── MainActivity.kt    # WearableActivity rotary dispatcher & AmbientLifecycleObserver
-│   │       │   │   ├── ai/                # AiProvider.kt (Gemini, OpenAI, Custom) & PersonalityEngine.kt
-│   │       │   │   ├── data/              # CredentialVault.kt, SettingsRepository.kt, ConversationDatabase.kt
-│   │       │   │   ├── device/            # DeviceControlManager.kt & VoiceActionParser
-│   │       │   │   ├── navigation/        # JarvisWearNavHost.kt (SwipeDismissableNavHost + Torch overlay)
-│   │       │   │   ├── presentation/      # JarvisViewModel.kt, HomeReactorInteractionPolicy, InputSubmissionRouter
-│   │       │   │   ├── services/          # JarvisHapticManager.kt & NetworkMonitor.kt
-│   │       │   │   ├── suggestions/       # AdaptiveSuggestionEngine.kt
-│   │       │   │   ├── ui/                # HomeScreen, DialogueScreen, SystemMatrixScreen, ArcReactorCanvas, CircularHudComponents
-│   │       │   │   └── voice/             # SpeechRecognitionManager.kt & TextToSpeechManager.kt
-│   │       │   └── res/                   # Vector adaptive launcher icons, backup/data-extraction XML, strings.xml, themes.xml
-│   │       └── test/java/com/jarvis/wear/
-│   │           └── JarvisUnitTests.kt     # 14 JUnit 4 unit tests covering codecs, voice, device actions & V6 responsive geometry
-│   ├── build.gradle.kts
-│   ├── gradle.properties
-│   └── settings.gradle.kts
-├── docs/                                  # Technical Documentation & Launch Kit
-│   ├── assets/                            # Supporting project logo & social banner (non-screenshot graphics)
-│   ├── ARCHITECTURE.md
-│   ├── BUILDING.md
-│   ├── CONFIGURATION.md
-│   ├── DEVELOPMENT_STATUS.md
-│   ├── FEATURES.md
-│   ├── PUBLIC_LAUNCH.md                   # Social media, Reddit & community launch kit
-│   └── TROUBLESHOOTING.md
-├── screenshots/                           # Hardware Screenshot Capture Guide
-│   └── README.md
-├── src/                                   # Optional Interactive Browser Simulator & Multi-Watch Validation Suite
-├── .github/                               # GitHub Actions CI (android-ci.yml) & Issue/PR Templates
-├── CHANGELOG.md
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── FINAL_PROJECT_AUDIT.md                 # V6 Engineering, CI, Security & Launch Audit Report
-├── LICENSE                                # Apache License 2.0
-├── PUBLISHING_CHECKLIST.md
-├── SECURITY.md
-└── THIRD_PARTY_NOTICES.md
-```
+- **Key Storage**: API keys are stored in `EncryptedSharedPreferences` (`AES256_SIV` / `AES256_GCM`) backed by Android Keystore. If Keystore initialization fails twice, keys are held only in volatile RAM (`ConcurrentHashMap`) and are never written in plaintext to disk.
+- **Backups Disabled**: `android:allowBackup="false"`, `backup_rules.xml`, and `data_extraction_rules.xml` exclude shared preferences and databases from cloud backups and device transfers.
+- See [**SECURITY.md**](./SECURITY.md) for full details and honest limitations.
 
 ---
 
-## Usage Guide
+## 10. Troubleshooting & FAQ
 
-1. **Home Screen Voice Assistant**:
-   - Tap the central **Arc Reactor** to start listening (`LISTENING`).
-   - Speak a question or device command (e.g., *"What is my battery level?"*, *"Set a timer for 10 minutes"*, *"Give me a tactical status briefing"*).
-   - J.A.R.V.I.S. processes (`PROCESSING`) and speaks the reply (`SPEAKING`) directly on the Home screen while displaying a two-line caption above the bottom dock.
-   - Tap the reactor while speaking to stop voice playback immediately.
-2. **Dialogue Screen**:
-   - Tap the **Dialogue** button (bottom-left dock) to browse your persistent conversation log, replay or stop any message's audio, type a silent text command, or confirm pending device actions.
-3. **System Matrix**:
-   - Tap the **Matrix** button (bottom-right dock) to open the 6-node circular settings hub (`AI LINK`, `REACTOR`, `VOICE`, `PERSONA`, `MEMORY`, `ABOUT`).
+- **Voice recognition says permission denied**: Grant **Microphone** permission in **Watch Settings → Apps → Permissions → J.A.R.V.I.S.**
+- **Watch speaks in a female voice**: Install **Speech Services by Google** UK English male voice data on the watch, or enable **Neural Cloud TTS (OpenAI)** in `System Matrix → VOICE`.
+- **Typing an API key on a tiny screen is hard**: Focus the API key field on the watch and run `adb shell input text "YOUR_API_KEY"` over Wireless ADB.
+- **More help**: See [**docs/TROUBLESHOOTING.md**](./docs/TROUBLESHOOTING.md).
 
----
-
-## Privacy & Security Overview
-
-- **Local Encrypted Key Vault**: API keys are stored on-watch using `EncryptedSharedPreferences` (`AES256_GCM`) via `CredentialVault`. If `EncryptedSharedPreferences` cannot be initialized even after reset recovery, credentials are held strictly in volatile memory (`ConcurrentHashMap`) for the current session only and are **never** written in plaintext to disk.
-- **No Proprietary Telemetry**: Prompts are sent exclusively from your watch over HTTPS (`android:usesCleartextTraffic="false"`) to your configured provider (`Google Gemini`, `OpenAI`, or your `Custom` HTTPS endpoint).
-- **Backup & Transfer Exclusion**: `android:allowBackup="false"`, `backup_rules.xml`, and `data_extraction_rules.xml` prevent unencrypted cloud backups and device transfers of local SQLite history and keys.
-- Read the full security model and honest limitations in [**SECURITY.md**](./SECURITY.md).
+**FAQ**
+- *Does this need a companion phone app?* No. It runs standalone on Wear OS 3.0+.
+- *Are my API keys sent anywhere other than my chosen AI provider?* No. Requests go directly over HTTPS from your watch to Google Gemini, OpenAI, or your configured Custom HTTPS endpoint.
+- *Is there a prebuilt APK on GitHub Releases?* Not yet—see [**docs/INSTALLATION.md**](./docs/INSTALLATION.md) and [**docs/RELEASE_GUIDE.md**](./docs/RELEASE_GUIDE.md).
 
 ---
 
-## Troubleshooting
+## 11. Current Limitations & Known Issues
 
-Having trouble with microphone permissions, female default TTS voices on Galaxy Watch 4, or ADB API key entry? See [**docs/TROUBLESHOOTING.md**](./docs/TROUBLESHOOTING.md).
+- **No physical watch screenshots yet** in `screenshots/` (awaiting ADB capture from `SM-R860`).
+- **Room SQLite history (`jarvis_wear_dialogue.db`) is unencrypted** inside the private app sandbox (protected by Android OS sandboxing and backup exclusions, not SQLCipher).
+- **No signed public release APK yet**: `release` builds require a private keystore (`keystore.properties` or `JARVIS_KEYSTORE_*` env vars); without one, `assembleRelease` falls back to debug signing for local smoke builds only.
+- **Non-`SM-R860` watch sizes** are verified via unit tests and the browser simulator, not physical hardware.
 
 ---
 
-## Roadmap
+## 12. Roadmap (Planned — Not Yet Implemented)
 
+- [ ] Capture and publish genuine Galaxy Watch 4 (`SM-R860`) hardware screenshots
+- [ ] Publish first signed GitHub Release (`v6.0.0`) with SHA-256 checksums
 - [ ] Optional Wear OS Tile (`TileService`) for one-swipe reactor launch
-- [ ] Optional Watch Face Complication data source (`SuspendingComplicationDataSourceService`)
-- [ ] Optional SQLCipher encryption for local Room conversation database
-- [ ] Constructor-injected repository interfaces / Hilt DI for full ViewModel coroutine instrumentation tests
+- [ ] Optional Watch Face Complication data source
+- [ ] Optional SQLCipher encryption for local Room conversation history
 
 ---
 
-## Contributing
+## 13. Contributing, License & Disclaimers
 
-Contributions, bug reports, and Wear OS hardware test reports are welcome! Please read [**CONTRIBUTING.md**](./CONTRIBUTING.md) and our [**Code of Conduct**](./CODE_OF_CONDUCT.md) before opening a Pull Request.
-
----
-
-## License & Attribution
-
-Created by **Furqan Siddiqui** ([`@siddiqui-furqan`](https://github.com/siddiqui-furqan)).
-
-Licensed under the [**Apache License, Version 2.0**](./LICENSE). See [**THIRD_PARTY_NOTICES.md**](./THIRD_PARTY_NOTICES.md) for full open-source dependency attributions and trademark disclaimers.
+- **Contributing**: See [**CONTRIBUTING.md**](./CONTRIBUTING.md) and [**CODE_OF_CONDUCT.md**](./CODE_OF_CONDUCT.md).
+- **Security Reporting**: See [**SECURITY.md**](./SECURITY.md).
+- **License**: [**Apache License, Version 2.0**](./LICENSE) — Created by **Furqan Siddiqui** ([`@siddiqui-furqan`](https://github.com/siddiqui-furqan)).
+- **Non-Affiliation & Trademark Notice**: *J.A.R.V.I.S. for Wear OS* is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Marvel Characters, Inc., Marvel Studios, The Walt Disney Company, Samsung Electronics, Google LLC, or OpenAI. See [**THIRD_PARTY_NOTICES.md**](./THIRD_PARTY_NOTICES.md).
