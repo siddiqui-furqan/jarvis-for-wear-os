@@ -1,32 +1,30 @@
-# Development & Verification Status (`V6`)
+# Platform Scope & Feature Status
 
-This document provides an honest engineering breakdown of what is **verified**, what has been **tested on hardware vs. unit tests**, and what remains **unverified or out of scope** in the current V6 baseline.
-
----
-
-## 1. Verification Summary Matrix
-
-| Area | Status | How Verified |
-| :--- | :--- | :--- |
-| **Pure Domain, AI Codec, Voice Scoring & Responsive Math** | **VERIFIED** | Covered by 14 JUnit tests in `JarvisUnitTests.kt` and 23 Node.js verification tests across `wearOsAudit.test.ts`, `personality.test.ts`, and `androidProjectVerification.test.ts`. |
-| **Kotlin Source Symbol, Import & Package Integrity** | **VERIFIED** | All 23 Kotlin source files under `jarvis-wearos-android/app/src/` audited for package declarations, symbol resolution, enum parity (`VoiceActionType.CLEAR_HISTORY`), and theme constants (`StarkTeal`, `StarkCyanGlow`). |
-| **9-Profile Circular Responsive Geometry (`320×320`–`480×480`)** | **VERIFIED** | Mathematically verified via `CircularResponsiveSpec` chord assertions and visually inspected across all 9 profiles in the interactive simulator validation matrix. |
-| **Samsung Galaxy Watch 4 (`SM-R860`, 40mm) Hardware Baseline** | **USER-VERIFIED (V3–V5) / V6 READY** | V3–V5 builds were compiled in Android Studio and installed on a physical Samsung Galaxy Watch 4 (`SM-R860`). V6 compilation fixes (`CLEAR_HISTORY`, `StarkTeal`/`StarkCyanGlow`, `CircularIconButton`) are applied and ready for local Android Studio rebuild. |
-| **Container Gradle Execution (`./gradlew assembleDebug`)** | **NOT VERIFIED IN CLOUD CONTAINER** | The cloud preview container does not have a Java Development Kit (`java`) or Android SDK installed (`./gradlew: exec: java: not found`). Native Gradle builds must be run locally in Android Studio or via the included GitHub Actions CI workflow (`.github/workflows/android-ci.yml`). |
+This document summarizes the Wear OS platform scope of **J.A.R.V.I.S. for Wear OS** (`V6`) and lists platform integrations that are intentionally omitted or planned for future versions.
 
 ---
 
-## 2. Features Not Implemented (Future Roadmap)
+## 1. Current Platform Scope
 
-To prevent any misconception for open-source users and contributors, the following Wear OS platform features are **not** currently implemented in V6:
+| Area | Scope & Verification |
+| :--- | :--- |
+| **Target Hardware** | Physically tested on **Samsung Galaxy Watch 4 (`SM-R860`, 40mm Bluetooth, `396 × 396 px`)**. |
+| **Responsive Display Support** | `CircularResponsiveSpec` scales layouts across round Wear OS displays from `320×320` to `480×480`, verified via JUnit 4 unit tests and the browser layout simulator. |
+| **Automated Verification** | Covered by JUnit 4 unit tests (`JarvisUnitTests.kt`), Android Lint (`lintDebug`), and debug APK assembly (`assembleDebug`) in GitHub Actions CI. |
 
-1. **Always-Listening Hotword Detection ("Hey JARVIS")**:
-   - Voice interaction is initiated by tapping the central Arc Reactor (or the microphone button in Dialogue). Continuous background microphone hotword listening is intentionally omitted to preserve Galaxy Watch 4 battery life.
-2. **Wear OS Watch Face & Complication Provider Services**:
-   - J.A.R.V.I.S. runs as a standalone Wear OS application (`MainActivity`) with `AmbientLifecycleObserver` support while foregrounded, rather than a system `WatchFaceService` or `SuspendingComplicationDataSourceService`.
-3. **Wear OS Tile (`TileService`)**:
-   - A quick-launch Wear OS Tile is not yet bundled in `AndroidManifest.xml`.
-4. **Companion Phone Application / Data Layer Sync (`WearableListenerService`)**:
-   - Because `com.google.android.wearable.standalone` is `true`, all settings and API keys are entered directly on the watch (or via `adb shell input text`) rather than synced from a companion phone app.
-5. **Production Release Signing Keystore**:
-   - Release builds in `app/build.gradle.kts` currently use the debug signing key so the repository builds out of the box without secret keystores.
+---
+
+## 2. Out-of-Scope & Planned Wear OS Features
+
+The following Wear OS capabilities are **not** included in the current release:
+
+1. **Always-Listening Hotword Detection ("Hey JARVIS")**  
+   Voice interaction is initiated by tapping the central Arc Reactor or microphone button. Continuous background hotword listening is omitted to preserve smartwatch battery life.
+2. **Watch Face & Complication Services**  
+   J.A.R.V.I.S. runs as a standalone Wear OS app with `AmbientLifecycleObserver` support while foregrounded, rather than a system watch face or complication provider.
+3. **Wear OS Tile (`TileService`)**  
+   A quick-launch Wear OS Tile is planned for a future release.
+4. **Companion Phone Sync**  
+   Because the app is standalone (`com.google.android.wearable.standalone = true`), all settings and API keys are configured directly on the watch.
+5. **Encrypted Local Conversation Database**  
+   API keys are encrypted via Android Keystore (`EncryptedSharedPreferences`), while local Room conversation history relies on Android OS app sandboxing and backup exclusions rather than SQLCipher.

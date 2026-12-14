@@ -54,7 +54,6 @@ const REQUIRED_REPO_FILES = [
   'CONTRIBUTING.md',
   'CODE_OF_CONDUCT.md',
   'CHANGELOG.md',
-  'PUBLISHING_CHECKLIST.md',
   '.editorconfig',
   '.github/workflows/android-ci.yml',
   '.github/ISSUE_TEMPLATE/bug_report.md',
@@ -65,8 +64,9 @@ const REQUIRED_REPO_FILES = [
   'docs/CONFIGURATION.md',
   'docs/FEATURES.md',
   'docs/DEVELOPMENT_STATUS.md',
+  'docs/INSTALLATION.md',
+  'docs/RELEASE_GUIDE.md',
   'docs/TROUBLESHOOTING.md',
-  'docs/PUBLIC_LAUNCH.md',
   'screenshots/README.md',
 ];
 

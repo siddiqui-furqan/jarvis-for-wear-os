@@ -12,7 +12,7 @@ This guide documents how **J.A.R.V.I.S. for Wear OS** (`com.jarvis.wear`) moves 
 | **CI Debug APK Artifact** (`jarvis-wearos-debug-apk`) | `com.jarvis.wear.debug` | Ephemeral runner debug key | No (`isDebuggable = true`) | Automated CI verification on pull requests and `main` commits. Not for end-user distribution. |
 | **Signed Release APK** (`app-release.apk`) | `com.jarvis.wear` | Private release keystore | Yes (`isMinifyEnabled = true`, `isShrinkResources = true`) | Public GitHub Releases and sideloading. |
 | **GitHub Release** | `com.jarvis.wear` | Private release keystore | Yes | Versioned public tag (`v6.0.0`) with release notes, APK, and SHA-256 checksum. |
-| **Google Play (AAB)** | `com.jarvis.wear` | Play App Signing + upload key | Yes | Store distribution (requires trademark/branding review first—see [PUBLIC_LAUNCH.md](./PUBLIC_LAUNCH.md)). |
+| **Google Play (AAB)** | `com.jarvis.wear` | Play App Signing + upload key | Yes | Store distribution (requires trademark/branding review first—see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). |
 
 > **Important**: `jarvis-wearos-android/app/build.gradle.kts` falls back to `signingConfigs.getByName("debug")` for `release` **only** when no private release keystore is configured, so contributors can run `assembleRelease` locally without failing. **Never distribute a debug-signed release APK as a public release.**
 
