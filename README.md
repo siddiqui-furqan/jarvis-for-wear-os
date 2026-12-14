@@ -1,11 +1,3 @@
-<p align="center">
-  <img src="./docs/assets/jarvis-wearos-banner.jpg" alt="J.A.R.V.I.S. for Wear OS Banner" width="100%" />
-</p>
-
-<p align="center">
-  <img src="./docs/assets/jarvis-wearos-logo.jpg" alt="J.A.R.V.I.S. for Wear OS Logo" width="88" />
-</p>
-
 # J.A.R.V.I.S. for Wear OS
 
 **A standalone AI personal assistant built natively for Wear OS smartwatches.**

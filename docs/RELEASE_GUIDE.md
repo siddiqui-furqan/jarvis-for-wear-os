@@ -14,7 +14,7 @@ This guide documents how **J.A.R.V.I.S. for Wear OS** (`com.jarvis.wear`) moves 
 | **GitHub Release** | `com.jarvis.wear` | Private release keystore | Yes | Versioned public tag (`v6.0.0`) with release notes, APK, and SHA-256 checksum. |
 | **Google Play (AAB)** | `com.jarvis.wear` | Play App Signing + upload key | Yes | Store distribution (requires trademark/branding review first—see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). |
 
-> **Important**: `jarvis-wearos-android/app/build.gradle.kts` falls back to `signingConfigs.getByName("debug")` for `release` **only** when no private release keystore is configured, so contributors can run `assembleRelease` locally without failing. **Never distribute a debug-signed release APK as a public release.**
+> **Important**: `jarvis-wearos-android/app/build.gradle.kts` **never** signs `release` builds with the debug key. Running `assembleRelease` or `bundleRelease` fails safely with a configuration error unless a private release keystore is configured via `keystore.properties` or `JARVIS_KEYSTORE_*` environment variables.
 
 ---
 
@@ -63,7 +63,7 @@ Never commit keystores (`*.jks`, `*.keystore`), `keystore.properties`, or passwo
 
 2. **Verify the APK signature** (using `apksigner` from Android SDK `build-tools`):
    ```powershell
-   & "$env:LOCALAPPDATA\Android\Sdk\build-tools\35.0.0\apksigner.bat" verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
+   & "$env:LOCALAPPDATA\Android\Sdk\build-tools\34.0.0\apksigner.bat" verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
    ```
    Confirm the certificate subject matches your private release keystore (and is **not** `CN=Android Debug`).
 

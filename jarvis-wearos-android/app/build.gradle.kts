@@ -69,13 +69,24 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Uses private release keystore when configured via keystore.properties or JARVIS_KEYSTORE_* env vars;
-            // falls back to debug signing only for local unsigned-free smoke builds (not for public distribution).
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Uses private release keystore configured via keystore.properties or JARVIS_KEYSTORE_* env vars.
+            // Release builds never fall back to debug signing.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
+        }
+    }
+
+    gradle.taskGraph.whenReady {
+        val isReleaseTask = allTasks.any {
+            it.name.contains("Release", ignoreCase = true) && !it.name.contains("Lint", ignoreCase = true)
+        }
+        if (isReleaseTask && !hasReleaseSigning) {
+            throw GradleException(
+                "Release signing credentials are missing. Configure jarvis-wearos-android/keystore.properties " +
+                    "or set JARVIS_KEYSTORE_PATH, JARVIS_KEYSTORE_PASSWORD, JARVIS_KEY_ALIAS, and JARVIS_KEY_PASSWORD. " +
+                    "See docs/RELEASE_GUIDE.md."
+            )
         }
     }
 
