@@ -18,10 +18,10 @@ const DISMISSED_SUGGESTIONS_KEY = 'jarvis_watch4_v2_dismissed_suggestions';
 
 export const DEFAULT_CONFIG: JarvisConfig = {
   provider: 'gemini',
-  model: 'gemini-3.8-flash',
+  model: 'gemini-2.5-flash',
   apiKey: '',
   providerModels: {
-    gemini: 'gemini-3.8-flash',
+    gemini: 'gemini-2.5-flash',
     openai: 'gpt-4o-mini',
     custom: '',
   },
@@ -81,31 +81,31 @@ export const REACTOR_THEMES: Array<{
 }> = [
   {
     id: 'mark_i',
-    name: 'Mark I — Cave Prototype',
+    name: 'MARK I — Copper Palladium Coils',
     shortLabel: 'MK I',
-    era: '2008 Origin',
-    subtitle: 'Copper-wound palladium ring',
+    era: 'Classic',
+    subtitle: '10 Copper Palladium Coils',
   },
   {
     id: 'mark_vi',
-    name: 'Mark VI — Vibranium Triangle',
-    shortLabel: 'MK VI',
-    era: 'Stark Expo',
-    subtitle: 'Triangular prism core',
+    name: 'MARK II — Segmented Precision Ring',
+    shortLabel: 'MK II',
+    era: 'Precision',
+    subtitle: '8-Segment Precision Ring',
   },
   {
     id: 'mark_lxxxv',
-    name: 'Mark LXXXV — Endgame Core',
-    shortLabel: 'MK 85',
-    era: 'Quantum Era',
-    subtitle: 'Hexagonal containment lattice',
+    name: 'MARK III — Tri-Strut Triangular Core',
+    shortLabel: 'MK III',
+    era: 'Tri-Core',
+    subtitle: 'Tri-Strut Triangular Core',
   },
   {
     id: 'nanotech',
-    name: 'Mark L — Bleeding Edge Nano',
+    name: 'MARK L NANO — Hexagonal Nanotech',
     shortLabel: 'NANO',
     era: 'Nanotech',
-    subtitle: 'Fluidic multi-node matrix',
+    subtitle: 'Hexagonal Nanotech Lattice',
   },
 ];
 
@@ -415,20 +415,33 @@ export function saveDismissedSuggestions(ids: string[]): void {
  * Queries `/api/gemini/models` to dynamically discover supported Gemini models
  * from Google's Model Discovery API without hardcoded obsolete model lists.
  */
+const SIMULATED_GEMINI_MODELS: DiscoveredModelOption[] = [
+  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', description: 'Simulated browser preview model' },
+  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', description: 'Simulated browser preview model' },
+  { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', description: 'Simulated browser preview model' },
+];
+
 export async function discoverProviderModels(
   config: JarvisConfig
 ): Promise<{ models: DiscoveredModelOption[]; message?: string }> {
   if (config.provider === 'gemini') {
-    const res = await fetch('/api/gemini/models', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey: config.apiKey }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (Array.isArray(data.models) && data.models.length > 0) {
-      return { models: data.models, message: data.message };
+    try {
+      const res = await fetch('/api/gemini/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: config.apiKey }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.models) && data.models.length > 0) {
+        return { models: data.models, message: data.message };
+      }
+    } catch {
+      // Static hosting (e.g. GitHub Pages) has no /api backend
     }
-    return { models: [], message: data.message || 'No models returned.' };
+    return {
+      models: SIMULATED_GEMINI_MODELS,
+      message: 'Loaded simulated Gemini model list (no API key required in browser preview).',
+    };
   }
 
   if (config.provider === 'openai') {
@@ -519,6 +532,13 @@ export async function discoverProviderModels(
 export async function testAiConnection(
   config: JarvisConfig
 ): Promise<{ success: boolean; message: string }> {
+  if (!config.apiKey.trim()) {
+    return {
+      success: true,
+      message: `Simulated ${config.provider.toUpperCase()} mode active (no API key required in browser preview).`,
+    };
+  }
+
   const validation = validateProviderConfiguration(config);
   if (!validation.valid) {
     return {
@@ -610,6 +630,9 @@ export async function generateJarvisReply(
   const recentHistory = config.persistentMemoryEnabled ? history.slice(-8) : [];
 
   if (config.provider === 'gemini') {
+    if (!config.apiKey.trim()) {
+      return `[Simulated] ${getSimulatedJarvisResponse(prompt, greeting)}`;
+    }
     try {
       const response = await fetch('/api/gemini/generate', {
         method: 'POST',
@@ -621,7 +644,7 @@ export async function generateJarvisReply(
             content: m.content,
           })),
           systemInstruction,
-          model: config.model.trim() || 'gemini-3.8-flash',
+          model: config.model.trim() || 'gemini-2.5-flash',
           apiKey: config.apiKey,
         }),
       });
@@ -633,13 +656,17 @@ export async function generateJarvisReply(
       const data = await response.json();
       const text = data.text?.trim();
       if (!text) {
-        return getSimulatedJarvisResponse(prompt, greeting);
+        return `[Simulated] ${getSimulatedJarvisResponse(prompt, greeting)}`;
       }
       return text;
     } catch (err) {
-      console.warn('Server Gemini route error, using local fallback:', err);
-      return getSimulatedJarvisResponse(prompt, greeting);
+      console.warn('Server Gemini route unavailable, using simulated response:', err);
+      return `[Simulated] ${getSimulatedJarvisResponse(prompt, greeting)}`;
     }
+  }
+
+  if (!config.apiKey.trim()) {
+    return `[Simulated] ${getSimulatedJarvisResponse(prompt, greeting)}`;
   }
 
   const validation = validateProviderConfiguration(config);

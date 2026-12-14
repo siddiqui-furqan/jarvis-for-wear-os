@@ -629,7 +629,10 @@ export default function App() {
                 JARVIS — Galaxy Watch 4 AI
               </h1>
               <span className="px-2 py-0.5 rounded-full text-[9.5px] font-mono-code bg-cyan-950 text-cyan-300 border border-cyan-800">
-                V6 Circular OS • SM-R860
+                Browser Simulator • V6 SM-R860
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[9.5px] font-mono-code bg-amber-950/70 text-amber-200 border border-amber-700/60">
+                Simulated AI &amp; Telemetry
               </span>
             </div>
             <p className="text-[10px] text-slate-400 font-mono-code">

@@ -11,9 +11,19 @@
 **A standalone AI personal assistant built natively for Wear OS smartwatches.**
 
 [![Android Wear OS CI](https://github.com/siddiqui-furqan/jarvis-for-wear-os/actions/workflows/android-ci.yml/badge.svg)](https://github.com/siddiqui-furqan/jarvis-for-wear-os/actions/workflows/android-ci.yml)
+[![Live Watch Simulator](https://img.shields.io/badge/Live%20Watch%20Simulator-Try%20in%20Browser-00E5FF?style=flat-square)](https://siddiqui-furqan.github.io/jarvis-for-wear-os/)
 ![Platform: Wear OS 3.0+](https://img.shields.io/badge/Wear%20OS-3.0%2B-00E5FF?style=flat-square)
 ![Target: Galaxy Watch 4](https://img.shields.io/badge/Tested%20On-Galaxy%20Watch%204%20(SM--R860)-05080D?style=flat-square)
 ![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)
+
+---
+
+## Live Watch Simulator
+
+> **Try J.A.R.V.I.S. right in your browser — no watch or API key required:**  
+> [**Launch the Interactive Galaxy Watch 4 Simulator**](https://siddiqui-furqan.github.io/jarvis-for-wear-os/)
+
+Explore the circular Galaxy Watch 4 bezel, tap the animated **Arc Reactor** to cycle through listening, processing, and speaking states, switch between all four reactor designs, test rotary bezel scrolling, and browse the **Dialogue** and **System Matrix** screens. *(The web simulator runs locally in your browser with simulated AI responses and telemetry; it does not access native Wear OS sensors, Bluetooth, or external AI keys.)*
 
 ---
 
